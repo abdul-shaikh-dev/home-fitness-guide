@@ -402,7 +402,11 @@ try{const o=JSON.parse(localStorage.getItem('fg-log')||'null');if(o&&typeof o===
 let START=null;try{START=localStorage.getItem('fg-start')}catch(e){}
 if(!START||!/^\d{4}-\d\d-\d\d$/.test(START)){START=TODAYK;try{localStorage.setItem('fg-start',START)}catch(e){}}
 DONE.forEach(k=>{if(!(LOG.days[k]||[]).length)LOG.days[k]=[{t:'old'}];if(k<START)START=k});
-const saveLog=()=>{try{localStorage.setItem('fg-log',JSON.stringify(LOG))}catch(e){}};
+let askedP=0;
+/* ask the browser to keep this data even when the phone is low on space; silent if unsupported */
+function keepData(){if(askedP)return;askedP=1;try{const S=navigator.storage;if(S&&S.persist&&S.persisted)S.persisted().then(p=>p||S.persist()).catch(()=>{})}catch(e){}}
+const saveLog=()=>{try{localStorage.setItem('fg-log',JSON.stringify(LOG))}catch(e){}keepData()};
+if(Object.keys(LOG.days).length||Object.keys(LOG.weight).length)keepData();
 const pd=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const dow=k=>(pd(k).getDay()+6)%7;
 const addD=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+n);return ymd(d)};
