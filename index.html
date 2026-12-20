@@ -69,7 +69,8 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var
 .stage #fig svg{display:block;width:100%;height:auto;max-height:300px}
 .ctl{position:absolute;right:10px;top:10px;display:flex;gap:6px}
 .ctl .ib{width:40px;height:40px;min-height:40px;border-radius:12px}
-.cap{font-size:14px;font-weight:700;color:var(--mut);text-align:center;padding:0 12px 12px;min-height:33px}
+.cap{font-size:14px;font-weight:700;color:var(--mut);text-align:center;padding:0 12px 6px;min-height:27px}
+.cue{margin:0 12px 12px;padding:7px 12px;border-radius:12px;background:var(--acc-soft);color:var(--ink);font-size:14px;font-weight:600;text-align:center}
 .cap:empty{display:none}
 .rep{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 10px}
 .rep b{font-size:15px;color:var(--acc);font-weight:800;white-space:nowrap}
@@ -194,12 +195,13 @@ function arrowSvg(J,A,sign){
 }
 const ease=t=>-(Math.cos(Math.PI*t)-1)/2;
 function stateAt(X,time){
+ const fk=k=>k==='e'?1:k==='s'?0:(X[k].f!==undefined?X[k].f:0);
  if(X.hold)return {k:X.s,f:1,sign:0,cap:X.ph[0][2]};
  const tot=X.ph.reduce((a,p)=>a+p[1],0);let t=time%tot,at='s';
  for(const [to,dur,cap] of X.ph){
   if(t<dur){
-   if(to==='h')return {k:X[at],f:at==='e'?1:0,sign:0,cap};
-   const e=ease(t/dur);return {k:lerpKey(X[at],X[to],e),f:to==='e'?e:1-e,sign:to==='e'?1:-1,cap};
+   if(to==='h')return {k:X[at],f:fk(at),sign:0,cap};
+   const e=ease(t/dur);return {k:lerpKey(X[at],X[to],e),f:mix(fk(at),fk(to),e),sign:fk(to)>fk(at)?1:-1,cap};
   }
   if(to!=='h')at=to;t-=dur;
  }
@@ -218,98 +220,102 @@ function sceneAt(X,time){
 /* the three moves and the walk */
 const EX=[
  {n:'Chair squat',vb:'18 -2 90 98',works:'Thighs and bottom',mm:['quads','glutes'],r:'10 times',alt:'A person sitting down slowly onto a chair and standing back up',props:[['chair',28,73,'l']],hi:{thigh:1,glute:1},elbow:['d','d'],
-  s:{hip:[61,47.5],torso:2,head:0,feet:[[62,88],[60,88]],hands:[{rel:[27,4]},{rel:[26,6]}]},
+  s:{hip:[61,47],torso:2,head:0,feet:[[62,88],[60,88]],hands:[{rel:[27,4]},{rel:[26,6]}]},
   e:{hip:[46,66],torso:38,head:-28,feet:[[62,88],[60,88]],hands:[{rel:[26,3]},{rel:[25,5]}]},
   labels:[['Chest up',90,44,'chest'],['Weight in|your heels',88,74,'ankle']],
   arrow:{j:'hip',o:[-17,-4],v:[0,10]},
   ph:[['e',2,'Sit down slowly, about 2 seconds'],['h',.5,'Lightly touch the seat'],['s',1,'Stand up and breathe out'],['h',.8,'Stand tall']],
-  c:['Stand in front of a chair.','Sit down slowly until you touch the seat.','Stand back up.'],
+  cue:'Hips back, chest up, knees in line with toes',c:['Stand in front of a chair, arms out in front.','Sit down slowly until you touch the seat.','Stand back up.'],
   m:'Keep your knees pointing the same way as your toes.',ez:'Sit all the way down and push on your thighs to stand.',
   demo:['https://www.nhs.uk/live-well/exercise/strength-and-flex-exercise-plan-how-to-videos/','Watch a demo (NHS "Sit to stand" video)']},
- {n:'Wall push-up',vb:'24 14 92 82',works:'Chest, shoulders and the back of the arms',mm:['chest','shoulders','triceps'],r:'10 times',alt:'A person leaning on a wall, bending the arms to bring the chest close and pushing back',props:[['wall',106]],hi:{chest:1,arm:1},elbow:['d','d'],
-  s:{hip:[60.4,56.6],torso:40,head:-8,feet:[[34,88],[36,88]],hands:[{abs:[104,40]},{abs:[104,42]}]},
-  e:{hip:[67.2,63.9],torso:54,head:-18,feet:[[34,88],[36,88]],hands:[{abs:[104,40]},{abs:[104,42]}]},
+ {n:'Wall push-up',vb:'34 -2 86 98',works:'Chest, shoulders and the back of the arms',mm:['chest','shoulders','triceps'],r:'10 times',alt:'A person leaning on a wall, bending the arms to bring the chest close and pushing back',props:[['wall',106]],hi:{chest:1,arm:1},elbow:['d','d'],
+  s:{hip:[69.1,49.5],torso:20.1,head:0,feet:[[55,88],[53,88]],hands:[{abs:[105,32]},{abs:[105,34]}]},
+  e:{hip:[75.9,52.7],torso:30.6,head:0,feet:[[55,88],[53,88]],hands:[{abs:[105,32]},{abs:[105,34]}]},
   labels:[['Body|straight',2,30,'hip'],['Elbows|bend down',88,80,'elbow']],
   arrow:{j:'sh',o:[-6,-14],v:[7,6]},
   ph:[['e',2,'Lean in slowly, about 2 seconds'],['h',.4,'Chest close to the wall'],['s',1,'Push back and breathe out'],['h',.8,'Arms straight']],
-  c:['Hands on the wall at shoulder height.','Bend your arms to bring your chest close.','Push back.'],
+  cue:'Body straight, elbows close to your sides',c:['Hands on the wall at chest height, arms straight.','Bend your arms to bring your chest close.','Push back.'],
   m:'Keep your body straight, with no sagging at the hips.',ez:'Stand closer to the wall.',
   demo:['https://www.nhs.uk/live-well/exercise/strength-and-flexibility-exercises/strength-exercises/','See it step by step (NHS "Wall press-up")']},
- {n:'Dumbbell row',vb:'24 24 88 72',works:'Upper back and the front of the arms',mm:['back','biceps'],r:'10 times each arm',alt:'A person bent over with one hand on a chair, pulling a dumbbell up to the hip',props:[['chair',80,63,'r']],hi:{back:1,arm:1},elbow:['u','b'],db:1,
-  s:{hip:[44,50],torso:72,head:-20,feet:[[36,88],[52,88]],hands:[{abs:[68,69]},{abs:[87,62]}]},
-  e:{hip:[44,50],torso:72,head:-20,feet:[[36,88],[52,88]],hands:[{abs:[60,51]},{abs:[87,62]}]},
+ {n:'Dumbbell row',vb:'24 24 88 72',works:'Upper back and the front of the arms',mm:['back','biceps'],r:'10 times each arm',alt:'A person bent over with one hand on a chair, pulling a dumbbell up to the hip',props:[['chair',76,63,'r']],hi:{back:1,arm:1},elbow:['u','b'],db:1,
+  s:{hip:[44,50],torso:72,head:-6,feet:[[36,88],[52,88]],hands:[{abs:[68.5,69.9]},{abs:[86,62]}]},
+  p:{hip:[44,50],torso:72,head:-6,feet:[[36,88],[52,88]],hands:[{abs:[59,66.2]},{abs:[86,62]}],f:.5},
+  e:{hip:[44,50],torso:72,head:-6,feet:[[36,88],[52,88]],hands:[{abs:[54,52]},{abs:[86,62]}]},
   labels:[['Elbow close|to your body',2,4,'elbow'],['Back flat',2,24,'back']],
   arrow:{j:'hand',o:[11,0],v:[0,-10]},
-  ph:[['e',1,'Pull up to your hip'],['h',.5,'Squeeze your back'],['s',2,'Lower slowly, about 2 seconds'],['h',.8,'Arm straight']],
-  c:['One hand on a chair or bed.','Pull the dumbbell up to your hip.','Lower it slowly. Then switch arms.'],
+  ph:[['p',.5,'Pull up to your hip'],['e',.5,'Pull up to your hip'],['h',.5,'Squeeze your back'],['p',1,'Lower slowly, about 2 seconds'],['s',1,'Lower slowly, about 2 seconds'],['h',.8,'Arm straight']],
+  cue:'Back flat, look at the floor, no twisting',c:['One hand on a chair or bed.','Pull the dumbbell up to your hip.','Lower it slowly. Then switch arms.'],
   m:"Don't twist. Keep your chest facing the floor.",ez:'Use a full water bottle instead of the dumbbell.',
   demo:['https://www.canr.msu.edu/videos/single-arm-dumbbell-row','Watch a demo (Michigan State University video)']}
 ];
 const WALKER={vb:'26 -2 70 98',alt:'A person walking at an easy pace with head up and relaxed shoulders',elbow:['d','d'],
- s:{hip:[60,49.5],torso:3,head:0,feet:[[70,88],[50,88]],hands:[{rel:[-8,26]},{rel:[9,25]}]},
- e:{hip:[60,49.5],torso:3,head:0,feet:[[50,88],[70,88]],hands:[{rel:[9,25]},{rel:[-8,26]}]},
+ s:{hip:[60,48.4],torso:3,head:0,feet:[[70,88],[50,88]],hands:[{rel:[-8,26]},{rel:[9,25]}]},
+ m:{hip:[60,47.3],torso:3,head:0,feet:[[60,88],[56,82]],hands:[{rel:[.5,27]},{rel:[.5,27]}]},
+ e:{hip:[60,48.4],torso:3,head:0,feet:[[50,88],[70,88]],hands:[{rel:[9,25]},{rel:[-8,26]}]},
+ n:{hip:[60,47.3],torso:3,head:0,feet:[[56,82],[60,88]],hands:[{rel:[.5,27]},{rel:[.5,27]}]},
  labels:[['Head up',86,10,'head'],['Relaxed|shoulders',86,32,'sh']],
- ph:[['e',.7,''],['s',.7,'']]};
+ ph:[['m',.35,''],['e',.35,''],['n',.35,''],['s',.35,'']]};
 
 
 /* push-up ladder and week 3+ moves */
-const PUSHMAP={works:'Chest, shoulders and the back of the arms',mm:['chest','shoulders','triceps'],hi:{chest:1,arm:1},elbow:['d','d']};
+const PUSHMAP={works:'Chest, shoulders and the back of the arms',mm:['chest','shoulders','triceps'],hi:{chest:1,arm:1},elbow:['b','b'],cue:'Body straight, elbows close to your sides'};
 const BEDP=Object.assign({},PUSHMAP,{n:'Bed push-up',vb:'22 26 114 70',r:'10 times',alt:'A person with hands on the edge of a bed, lowering the chest and pushing back up',props:[['bed',96,75]],
- s:{hip:[63.6,64.5],torso:55,head:-15,feet:[[30,88],[32,88]],hands:[{abs:[100.4,71.7]},{abs:[101.5,73]}]},
- e:{hip:[66.9,70],torso:64,head:-25,feet:[[30,88],[32,88]],hands:[{abs:[100.4,71.7]},{abs:[101.5,73]}]},
+ s:{hip:[69.8,62.2],torso:51,head:-2,feet:[[38,88],[36.5,88]],hands:[{abs:[100.4,71.7]},{abs:[101.5,73]}]},
+ e:{hip:[74.6,69.6],torso:63.3,head:-4,feet:[[38,88],[36.5,88]],hands:[{abs:[100.4,71.7]},{abs:[101.5,73]}]},
  labels:[['Body straight'],['Elbows bend down']],
  ph:[['e',2,'Lower slowly, about 2 seconds'],['h',.4,'Chest close to the edge'],['s',1,'Push back up and breathe out'],['h',.8,'Arms straight']],
  c:['Hands on the edge of a bed or sturdy table.','Lower your chest toward the edge.','Push back up.'],
  m:'Keep your body in one straight line from head to heels.',ez:'Go back to the wall push-up.'});
 const KNEEP=Object.assign({},PUSHMAP,{n:'Knee push-up',vb:'18 40 104 56',r:'10 times',alt:'A person on hands and knees on the floor, lowering the chest and pushing back up',knee:['d','d'],foot:[[-3,-5],[-3,-5]],
- s:{hip:[65.4,76.3],torso:56,head:-10,feet:[[30.7,78],[32,78.5]],hands:[{abs:[89,89]},{abs:[91,89]}]},
- e:{hip:[67.5,80.1],torso:68,head:-20,feet:[[30.7,78],[32,78.5]],hands:[{abs:[89,89]},{abs:[91,89]}]},
- labels:[['Straight line from head to knees'],['Hands under your shoulders']],
+ s:{hip:[65.2,76],torso:55.1,head:0,feet:[[30.7,78],[32,78.5]],hands:[{abs:[87,89]},{abs:[89,89]}]},
+ e:{hip:[67.6,80.5],torso:69,head:0,feet:[[30.7,78],[32,78.5]],hands:[{abs:[87,89]},{abs:[89,89]}]},
+ cue:'Straight from head to knees, elbows close to your sides',labels:[['Straight line from head to knees'],['Hands under your shoulders']],
  ph:[['e',2,'Lower slowly, about 2 seconds'],['h',.4,'Chest close to the floor'],['s',1,'Push back up and breathe out'],['h',.8,'Arms straight']],
  c:['Hands under your shoulders, knees on the floor.','Lower your chest toward the floor.','Push back up.'],
  m:"Don't let your hips stick up or sag.",ez:'Go back to the bed push-up.',
  demo:['https://patient.info/video/standard-push-up-on-knees','Watch a demo (Patient.info video)']});
 const FULLP=Object.assign({},PUSHMAP,{n:'Full push-up',vb:'12 40 104 56',r:'10 times',alt:'A person on hands and toes, lowering the chest to the floor and pushing back up',foot:[[4,5],[4,5]],
- s:{hip:[60.3,71.3],torso:69,head:-10,feet:[[22,86],[24,86]],hands:[{abs:[86,89]},{abs:[88,89]}]},
- e:{hip:[62.1,77.5],torso:78,head:-20,feet:[[22,86],[24,86]],hands:[{abs:[86,89]},{abs:[88,89]}]},
- labels:[['Straight line from head to heels'],['Hands under your shoulders']],
+ s:{hip:[60.1,70.8],torso:68.2,head:0,feet:[[22,86],[20.5,86]],hands:[{abs:[84.7,89]},{abs:[86.5,89]}]},
+ e:{hip:[61.9,76.6],torso:76.8,head:0,feet:[[22,86],[20.5,86]],hands:[{abs:[84.7,89]},{abs:[86.5,89]}]},
+ cue:'Straight from head to heels, elbows close to your sides',labels:[['Straight line from head to heels'],['Hands under your shoulders']],
  ph:[['e',2,'Lower slowly, about 2 seconds'],['h',.4,'Chest close to the floor'],['s',1,'Push back up and breathe out'],['h',.8,'Arms straight']],
  c:['Hands under your shoulders, on your toes.','Lower your chest close to the floor.','Push back up.'],
  m:"Don't let your hips drop.",ez:'Go back to knee push-ups.'});
 const BRIDGE={n:'Glute bridge',vb:'8 46 100 50',works:'Bottom and the back of the thighs',mm:['glutes','hams'],r:'12 times',alt:'A person lying on their back lifting the hips up and lowering them',hi:{glute:1},knee:['u','u'],elbow:['u','u'],
- s:{hip:[60,85],torso:-90,head:0,feet:[[80,88],[82,88]],hands:[{abs:[61,89]},{abs:[61.5,89]}]},
- e:{hip:[56.5,72],torso:-120,head:30,feet:[[80,88],[82,88]],hands:[{abs:[61,89]},{abs:[61.5,89]}]},
- labels:[['Squeeze your bottom'],['Straight line from knees to shoulders']],
+ s:{hip:[60,85],torso:-90,head:0,feet:[[78,88],[80,88]],hands:[{abs:[61,89]},{abs:[61.5,89]}]},
+ e:{hip:[58.3,75.7],torso:-111,head:21,feet:[[78,88],[80,88]],hands:[{abs:[61,89]},{abs:[61.5,89]}]},
+ cue:"Push through your heels, don't arch your back",labels:[['Squeeze your bottom'],['Straight line from knees to shoulders']],
  ph:[['e',1,'Lift your hips'],['h',1,'Squeeze and hold'],['s',2,'Lower slowly, about 2 seconds'],['h',.8,'Rest on the floor']],
  c:['Lie on your back, knees bent, feet flat.','Lift your hips until you are straight from knees to shoulders.','Lower slowly.'],
  m:"Don't arch your lower back at the top.",ez:'Lift only halfway.'};
 const KPL={n:'Knee plank',vb:'20 48 98 48',works:'Tummy and shoulders',mm:['abs','shoulders'],r:'Hold 20 seconds',alt:'A person holding a plank on forearms and knees',hold:1,hi:{},knee:['d','d'],elbow:['d','d'],foot:[[-3,-5],[-3,-5]],
- s:{hip:[66.1,81.8],torso:72.7,head:-10,feet:[[28.7,78],[30,78.5]],hands:[{abs:[104,89]},{abs:[106,89]}]},
- labels:[['Straight line from head to knees'],['Elbows under your shoulders']],
+ s:{hip:[66.1,81.8],torso:72.7,head:0,feet:[[28.7,78],[30,78.5]],hands:[{abs:[104,89]},{abs:[106,89]}]},
+ cue:'Elbows under your shoulders, look at the floor',labels:[['Straight line from head to knees'],['Elbows under your shoulders']],
  ph:[['h',3,'Hold and breathe slowly']],
  c:['Forearms on the floor, elbows under your shoulders.','Knees down, body straight from head to knees.','Hold and breathe slowly.'],
  m:'Holding your breath. Breathe slowly in and out.',ez:'Do it standing, with your forearms on a wall.',
  demo:['https://www.canr.msu.edu/videos/modified-planks','Watch a demo (Michigan State University video)']};
 KPL.e=KPL.s;
 const FPL={n:'Full plank',vb:'6 48 104 48',works:'Tummy and shoulders',mm:['abs','shoulders'],r:'Hold 20 seconds',alt:'A person holding a plank on forearms and toes',hold:1,hi:{},elbow:['d','d'],foot:[[4,5],[4,5]],
- s:{hip:[60.3,78.7],torso:79.7,head:-10,feet:[[20,86],[22,86]],hands:[{abs:[99,89]},{abs:[101,89]}]},
- labels:[['Straight line from head to heels'],['Elbows under your shoulders']],
+ s:{hip:[60.3,78.7],torso:79.7,head:0,feet:[[20,86],[18.5,86]],hands:[{abs:[99,89]},{abs:[101,89]}]},
+ cue:'Elbows under your shoulders, look at the floor',labels:[['Straight line from head to heels'],['Elbows under your shoulders']],
  ph:[['h',3,'Hold and breathe slowly']],
  c:['Forearms on the floor, on your toes.','Body straight from head to heels.','Hold and breathe slowly.'],
  m:"Don't let your hips sag or stick up.",ez:'Go back to the knee plank.'};
 FPL.e=FPL.s;
 const RDL={n:'Dumbbell Romanian deadlift',vb:'22 -2 74 98',works:'Back of the thighs, bottom and lower back',mm:['hams','glutes','back'],r:'10 times',alt:'A person holding two dumbbells, pushing the hips back to lower them and standing up again',hi:{glute:1,back:1},db:2,elbow:['f','f'],
- s:{hip:[60,47.5],torso:2,head:0,feet:[[61,88],[59,88]],hands:[{rel:[3,26]},{rel:[1,26]}]},
- e:{hip:[44,52],torso:62,head:-30,feet:[[61,88],[59,88]],hands:[{rel:[-3,27]},{rel:[-4,27]}]},
- labels:[['Back flat'],['Soft knees']],
- ph:[['e',2,'Push your hips back, about 2 seconds'],['h',.4,'Feel the stretch'],['s',1,'Squeeze your bottom to stand'],['h',.8,'Stand tall']],
+ s:{hip:[60,47.6],torso:2,head:0,feet:[[61,88],[60.5,88]],hands:[{rel:[3,28.5]},{rel:[1,28.5]}]},
+ q:{hip:[52,48.6],torso:32,head:0,feet:[[61,88],[60.5,88]],hands:[{rel:[.5,28.5]},{rel:[-1,28.5]}],f:.5},
+ e:{hip:[44,51.4],torso:62,head:0,feet:[[61,88],[60.5,88]],hands:[{rel:[-2,28.5]},{rel:[-3,28.5]}]},
+ cue:'Back flat, knees soft, weights close to your legs',labels:[['Back flat'],['Soft knees']],
+ ph:[['q',1,'Push your hips back, about 2 seconds'],['e',1,'Push your hips back, about 2 seconds'],['h',.4,'Feel the stretch'],['q',.5,'Squeeze your bottom to stand'],['s',.5,'Squeeze your bottom to stand'],['h',.8,'Stand tall']],
  c:['Stand tall, a dumbbell in each hand.','Push your hips back and slide the dumbbells down your legs.','Squeeze your bottom to stand up.'],
  m:'Rounding your back. Stop where your back stays flat.',ez:'No dumbbells, hands sliding down your thighs.',
  demo:['https://www.canr.msu.edu/videos/romanian-deadlift','Watch a demo (Michigan State University video, with a bar)']};
 const SPLIT={n:'Split squat',vb:'22 -2 80 98',works:'Thighs and bottom',mm:['quads','glutes'],r:'8 times each leg',alt:'A person in a long stride, one hand on a wall, lowering the back knee and standing up',props:[['wall',87]],hi:{thigh:1,glute:1},elbow:['d','f'],foot:[[6.5,1],[5,3]],
  s:{hip:[57,50],torso:4,head:0,feet:[[72,88],[42,88]],hands:[{abs:[85,32]},{rel:[-1,26]}]},
  e:{hip:[57,64],torso:4,head:0,feet:[[72,88],[42,88]],hands:[{abs:[85,33]},{rel:[-1,26]}]},
- labels:[['Body upright'],['Front knee over the ankle']],
+ cue:'Back knee straight down, front knee over the ankle',labels:[['Body upright'],['Front knee over the ankle']],
  ph:[['e',2,'Lower your back knee, about 2 seconds'],['h',.4,'Knee near the floor'],['s',1,'Push up through the front heel'],['h',.8,'Stand tall']],
  c:['Stand in a long stride, one hand on a wall or chair.','Lower your back knee toward the floor.','Push up through the front heel. Then switch legs.'],
  m:'Front knee shooting past your toes. Take a longer stride.',ez:'Go down only a little way.'};
@@ -413,7 +419,7 @@ function mmap(on){
   return s};
  return `<svg viewBox="0 0 92 112" aria-hidden="true">${fig(22,0)}${fig(70,1)}<text x="22" y="110" class="mt">Front</text><text x="70" y="110" class="mt">Back</text></svg>`;
 }
-function stage(X){return `<div class="stage"><div id="fig">${sceneAt(X,0).svg}</div><div class="ctl"><button class="ib" data-a="pp" id="pp" aria-label="Pause">${I.pause}</button><button class="ib" data-a="rp" aria-label="Replay">${I.again}</button></div><div class="cap" id="cap"></div></div>`}
+function stage(X){return `<div class="stage"><div id="fig">${sceneAt(X,0).svg}</div><div class="ctl"><button class="ib" data-a="pp" id="pp" aria-label="Pause">${I.pause}</button><button class="ib" data-a="rp" aria-label="Replay">${I.again}</button></div><div class="cap" id="cap"></div>${X.cue?`<div class="cue">${esc(X.cue)}</div>`:''}</div>`}
 function lvl(it){if(typeof it!=='string')return '';const k=it,j=st[k]||0;return `<div class="seg" role="group" aria-label="Level">${LVN[k].map((n,i)=>`<button data-a="lv" data-k="${k}" data-j="${i}" aria-pressed="${i===j}">${n}</button>`).join('')}</div><p class="tip">${LVTIP[k]}</p>`}
 function info(X,it){return `<div class="card">${lvl(it)}<ol class="steps">${X.c.map(c=>`<li>${esc(c)}</li>`).join('')}</ol>${st.help?`<div class="help"><p><b>Key points:</b> ${X.labels.map(l=>esc(l[0].replace('|',' '))).join('. ')}.</p><p><b>Watch out:</b> ${esc(X.m)}</p><p><b>Easier:</b> ${esc(X.ez)}</p></div>`:''}<button class="ghost" data-a="help" style="margin-top:6px">${st.help?'Hide tips':'Show tips and an easier version'}</button></div>${X.demo?`<a class="demo" href="${X.demo[0]}" target="_blank" rel="noopener">${I.video}${esc(X.demo[1])}</a>`:''}<div class="card works">${mmap(X.mm)}<div><h3>Works</h3><p class="mut" style="margin:2px 0 0">${esc(X.works)}</p></div></div>`}
 function pv(){const L=lst(),it=L[st.i],X=get(it),n=L.length,later=st.list==='later';return `${topbar(later?'Week 3 onwards':'The exercises',`Exercise ${st.i+1} of ${n}`,(st.i+1)/n,later?'more':'home')}${stage(X)}<div class="rep"><h2>${esc(X.n)}</h2><b>${X.r}</b></div>${info(X,it)}<div class="bar"><button class="go" data-a="pvn">${st.i<n-1?'Next exercise':'Done'}</button></div>`}
