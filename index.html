@@ -118,6 +118,45 @@ details.row .body{padding:0 14px 14px;font-size:15px}
 .busy button[aria-pressed=true]{background:var(--ink);color:var(--card)}
 .plate svg{width:100%;max-width:220px;display:block;margin:6px auto}
 .meal{padding:6px 0;border-top:1px solid var(--line)}
+.hb{display:flex;gap:8px}
+.wd.miss i{background:var(--warnbg);color:var(--warnink);box-shadow:inset 0 0 0 1.5px var(--warnink)}
+.wd.miss.today i{box-shadow:0 0 0 2px var(--acc)}
+.note{background:var(--acc-soft);box-shadow:none}
+.feel .f4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.feel .f4 button{min-height:46px;padding:6px 2px;font-size:14px;background:var(--stage);color:var(--ink)}
+.feel .f4 button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stats div,.wsum div{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:12px 6px;text-align:center}
+.stats b,.wsum b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.stats small{font-size:14px;color:var(--mut);font-weight:700}
+.stats span,.wsum span{font-size:13px;color:var(--mut);font-weight:600}
+.wsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 4px}
+.wsum div{background:var(--stage);box-shadow:none}
+.wsum b{font-size:18px}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.mhead .ib:disabled{opacity:.35}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px;text-align:center;align-items:center}
+.cal .h{font-size:12px;font-weight:700;color:var(--mut);padding-bottom:2px}
+.cal button{width:40px;height:40px;min-height:40px;padding:0;margin:0 auto;border-radius:50%;font-size:14px;font-weight:700;background:none;color:var(--ink);position:relative}
+.cal .done{background:var(--acc);color:var(--acc-ink)}
+.cal .miss{background:var(--warnbg);color:var(--warnink);box-shadow:inset 0 0 0 1.5px var(--warnink)}
+.cal .rest,.cal .busy{background:var(--stage);color:var(--mut);font-weight:600}
+.cal .pre{color:var(--mut);opacity:.45;font-weight:500}
+.cal .plan::after,.cal .due::after{content:"";position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
+.cal .today{box-shadow:0 0 0 2px var(--acc)}
+.cal .miss.today{box-shadow:0 0 0 2px var(--acc)}
+.cal .sel{outline:2.5px solid var(--ink);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.day{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.ent{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.wrow{display:flex;gap:8px}
+.wrow input{flex:1;min-width:0;font:600 18px system-ui,sans-serif;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:48px}
+.wchart svg{display:block;width:100%;height:auto;margin-top:10px}
+.wl{font:600 10px system-ui,sans-serif;fill:var(--mut)}
+.card .pair .btn,.card .pair button{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;min-height:48px;border-radius:16px;background:var(--stage);color:var(--ink);cursor:pointer;box-shadow:none}
+.card .pair .go{background:var(--acc);color:var(--acc-ink)}
+.card .pair svg{width:20px;height:20px}
 ul{padding-left:1.2em;margin:6px 0}ul li{margin-bottom:4px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -355,8 +394,37 @@ const NOW=new Date(),TODAY=(NOW.getDay()+6)%7;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dateOf=i=>{const d=new Date(NOW);d.setDate(d.getDate()-TODAY+i);return ymd(d)};
 let DONE=[];try{DONE=JSON.parse(localStorage.getItem('fg-done')||'[]')}catch(e){}
-function markDone(){const k=dateOf(st.day);if(!DONE.includes(k)){DONE.push(k);DONE=DONE.slice(-60);try{localStorage.setItem('fg-done',JSON.stringify(DONE))}catch(e){}}}
-const weekDone=()=>DN.filter((_,i)=>DONE.includes(dateOf(i))).length;
+
+/* tracking: everything stays on this phone */
+const TODAYK=ymd(NOW);
+let LOG={days:{},weight:{}};
+try{const o=JSON.parse(localStorage.getItem('fg-log')||'null');if(o&&typeof o==='object'){LOG.days=o.days||{};LOG.weight=o.weight||{}}}catch(e){}
+let START=null;try{START=localStorage.getItem('fg-start')}catch(e){}
+if(!START||!/^\d{4}-\d\d-\d\d$/.test(START)){START=TODAYK;try{localStorage.setItem('fg-start',START)}catch(e){}}
+DONE.forEach(k=>{if(!(LOG.days[k]||[]).length)LOG.days[k]=[{t:'old'}];if(k<START)START=k});
+const saveLog=()=>{try{localStorage.setItem('fg-log',JSON.stringify(LOG))}catch(e){}};
+const pd=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const dow=k=>(pd(k).getDay()+6)%7;
+const addD=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+n);return ymd(d)};
+const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const longDate=k=>{const d=pd(k);return DN[dow(k)]+' '+d.getDate()+' '+MN[d.getMonth()]};
+function logAdd(e){const k=ymd(new Date());(LOG.days[k]=LOG.days[k]||[]).push(Object.assign({at:hm(new Date())},e));saveLog();return [k,LOG.days[k].length-1]}
+function logSet(id,e){if(!id)return;const a=LOG.days[id[0]];if(a&&a[id[1]]){Object.assign(a[id[1]],e);saveLog()}}
+/* done, missed, rest, busy (optional), planned, due today, before you started */
+function status(k){
+ const t=DAYS[dow(k)][1];
+ if((LOG.days[k]||[]).length)return 'done';
+ if(k>TODAYK)return t==='off'?'rest':'plan';
+ if(k<START)return 'pre';
+ if(t==='off')return BUSY.includes(dow(k))?'busy':'rest';
+ return k===TODAYK?'due':'miss';
+}
+function streaks(){let run=0,best=0;for(let k=START;k<=TODAYK;k=addD(k,1)){const s=status(k);if(s==='done')run++;else if(s==='miss')run=0;if(run>best)best=run}return {cur:run,best}}
+function weekStats(){let done=0,plan=0,walk=0;DAYS.forEach(([,t],i)=>{const k=dateOf(i);if(t!=='off')plan++;const a=LOG.days[k]||[];if(a.length)done++;a.forEach(e=>{if(e.t==='walk')walk+=e.min||0})});return {done,plan,walk:Math.round(walk)}}
+function lastMiss(){for(let k=addD(TODAYK,-1),n=0;n<7&&k>=START;k=addD(k,-1),n++){const s=status(k);if(s==='miss')return k;if(s==='done')return null}return null}
+const weekDone=()=>weekStats().done;
+
 
 /* icons (drawn here) */
 const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -379,12 +447,16 @@ const I={
  book:sv('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16"/>'),
  chart:sv('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
  up:sv('<path d="M4 17l6-6 4 4 6-8M14 7h6v6"/>'),
+ prev:sv('<path d="M15 6l-6 6 6 6"/>'),
+ save:sv('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+ load:sv('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'),
+ scale:sv('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5a4 4 0 0 1 6 0M12 11l1.5-2"/>'),
  logo:`<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--acc)"/><path d="M8 21c3 0 4-4 6-4s3 3 5 3 3-7 5-9" fill="none" stroke="var(--acc-ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 };
 const TI={str:I.db,walk:I.walk,off:I.rest};
 
 /* state */
-let st={v:'home',day:TODAY,i:0,set:1,bout:1,help:0,list:'',push:0,plank:0};
+let st={v:'home',day:TODAY,i:0,set:1,bout:1,help:0,list:'',push:0,plank:0,mo:0,sel:'',lid:null,feel:'',t0:0,wb:0,wmin:0,rs:null,rsErr:''};
 try{Object.assign(st,JSON.parse(localStorage.getItem('fg-lv')||'{}'))}catch(e){}
 let tick=null,endAt=0,tot=1;
 function stopAll(){clearInterval(tick);tick=null;stopLoop()}
@@ -401,13 +473,14 @@ const row=(ic,t,s,a,warn)=>`<button class="row${warn?' warn':''}" data-a="${a}">
 /* views */
 function home(){
  const [name,t]=DAYS[st.day],isT=st.day===TODAY;
- const week=`<div class="card"><div class="week">${DAYS.map(([n,tt],i)=>`<button class="wd ${tt}${i===TODAY?' today':''}${i===st.day&&i!==TODAY?' sel':''}${DONE.includes(dateOf(i))?' done':''}" data-a="pick" data-d="${i}" aria-label="${n}: ${tt==='str'?'exercises':tt==='walk'?'short walks':'rest'}${DONE.includes(dateOf(i))?', done':''}"><small>${n[0]}</small><i>${DONE.includes(dateOf(i))?I.ok:TI[tt]}</i></button>`).join('')}</div></div>`;
+ const week=`<div class="card"><div class="week">${DAYS.map(([n,tt],i)=>{const ss=status(dateOf(i));return `<button class="wd ${tt}${i===TODAY?' today':''}${i===st.day&&i!==TODAY?' sel':''}${ss==='done'?' done':ss==='miss'?' miss':''}" data-a="pick" data-d="${i}" aria-label="${n}: ${tt==='str'?'exercises':tt==='walk'?'short walks':'rest'}${ss==='done'?', done':ss==='miss'?', missed':''}"><small>${n[0]}</small><i>${ss==='done'?I.ok:TI[tt]}</i></button>`}).join('')}</div></div>`;
  let hero;
  if(t==='str')hero=`<div class="card"><div class="prev">${sceneAt(get(EX[0]),1.2).svg}</div><div class="kick">${isT?'Today':name}</div><h1>3 easy moves</h1><div class="chips"><span class="chip">${I.clock}About 15 min</span><span class="chip">${I.db}Chair, wall, dumbbell</span></div></div>`;
  else if(t==='walk')hero=`<div class="card"><div class="prev">${sceneAt(WALKER,.3).svg}</div><div class="kick">${isT?'Today':name}</div><h1>Short walks</h1><div class="chips"><span class="chip">${I.clock}${WALK.n} × ${WALK.m} min</span><span class="chip">${I.walk}Rest in between</span></div></div>`;
  else hero=`<div class="card"><div class="kick">${isT?'Today':name}</div><h1>Rest day</h1><p class="mut" style="margin:6px 0 0">${BUSY.includes(st.day)?'A busy day. ':''}Rest is part of the plan. A short walk is fine if you feel like it.</p></div>`;
- const wd=weekDone();
- return `${week}${hero}${row(I.wind,'Breathing comes first',"Stop and rest if it doesn't settle",'breath',1)}${row(I.leaf,'Protein at every meal','Eggs, chicken, fish, dal or curd','food')}${wd?`<p class="mut center" style="font-size:14px">${wd} ${wd===1?'day':'days'} done this week</p>`:''}<div class="bar">${t==='off'?'':`<button class="go" data-a="${t==='str'?'warm':'walk'}">${t==='str'?'Start workout':'Start walking'}</button>`}<button class="ghost" data-a="pv">${t==='off'?'See the exercises':'Preview the exercises'}</button>${isT?'':'<button class="ghost" data-a="today">Back to today</button>'}</div>`;
+ const w=weekStats(),sk=streaks(),lm=isT?lastMiss():null;
+ const miss=lm&&status(TODAYK)!=='done'?`<div class="card note"><h3>Pick up where you left off</h3><p style="margin:4px 0 0">You missed ${DN[dow(lm)]}'s ${DAYS[dow(lm)][1]==='str'?'exercises':'walks'}. That's fine. There's nothing to catch up on and nothing resets. ${t==='off'?'Today is a rest day, so you can do the exercises today if you feel up to it.':'Just do today\'s plan.'}</p>${t==='off'?'<button class="ghost" data-a="warm" style="margin-top:6px">Do the exercises today</button>':''}</div>`:'';
+ return `${week}${miss}${hero}${row(I.wind,'Breathing comes first',"Stop and rest if it doesn't settle",'breath',1)}${row(I.leaf,'Protein at every meal','Eggs, chicken, fish, dal or curd','food')}${w.done?`<p class="mut center" style="font-size:14px">${w.done} of ${w.plan} done this week${sk.cur>1?` · ${sk.cur} in a row`:''}</p>`:''}<div class="bar">${t==='off'?'':`<button class="go" data-a="${t==='str'?'warm':'walk'}">${t==='str'?'Start workout':'Start walking'}</button>`}<button class="ghost" data-a="pv">${t==='off'?'See the exercises':'Preview the exercises'}</button>${isT?'':'<button class="ghost" data-a="today">Back to today</button>'}</div>`;
 }
 function warm(){return `${topbar('Warm up','Easy pace',0)}<div class="card center"><p>March on the spot and circle your arms.</p>${ring('warm-up')}<p class="mut" style="margin:0">Your breathing should feel steady before you start.</p></div><div class="bar"><button class="go" data-a="ex0">I'm ready</button></div>`}
 function mmap(on){
@@ -425,9 +498,11 @@ function info(X,it){return `<div class="card">${lvl(it)}<ol class="steps">${X.c.
 function pv(){const L=lst(),it=L[st.i],X=get(it),n=L.length,later=st.list==='later';return `${topbar(later?'Week 3 onwards':'The exercises',`Exercise ${st.i+1} of ${n}`,(st.i+1)/n,later?'more':'home')}${stage(X)}<div class="rep"><h2>${esc(X.n)}</h2><b>${X.r}</b></div>${info(X,it)}<div class="bar"><button class="go" data-a="pvn">${st.i<n-1?'Next exercise':'Done'}</button></div>`}
 function ex(){const it=EX[st.i],X=get(it);return `${topbar(`Exercise ${st.i+1} of ${EX.length}`,'',setsDone()/totalSets())}${stage(X)}<div class="rep"><h2>${esc(X.n)}</h2><b>Set ${st.set} of ${SETS} · ${X.r}</b></div>${info(X,it)}<div class="bar"><button class="go" data-a="done">Set done</button></div>`}
 function rest(){const X=get(EX[st.i]);return `${topbar('Rest','',setsDone()/totalSets())}<div class="card center">${ring('rest')}<p style="margin:0"><b>Next:</b> ${esc(X.n)}, set ${st.set} of ${SETS}</p><p class="mut" style="margin:4px 0 0;font-size:14px">Wait longer if your breathing hasn't settled.</p></div><div class="pair" style="grid-template-columns:1fr"><button data-a="plus">Add 30 seconds</button></div><div class="bar"><button class="go" data-a="ready">I'm ready</button></div>`}
-function fin(){const wd=weekDone();return `<div class="center" style="margin-top:20px"><div class="big-ok">${I.ok}</div><h1>Workout done</h1><p class="mut" style="margin-top:8px">Well done. Drink some water.${wd?` That's ${wd} ${wd===1?'day':'days'} this week.`:''}</p></div><div class="bar"><button class="go" data-a="home">Back to today</button></div>`}
+const FEELS=[['easy','Easy'],['ok','OK'],['hard','Hard'],['breath','Breathless']];
+function feelBox(){return `<div class="card feel"><h3>How did it feel?</h3><div class="f4">${FEELS.map(([k,n])=>`<button data-a="feel" data-f="${k}" aria-pressed="${st.feel===k}">${n}</button>`).join('')}</div>${st.feel==='breath'?'<p class="tip" style="margin:10px 0 0">Next time, go slower and rest longer between sets. If it keeps happening, or doesn\'t settle with rest, check with your doctor.</p>':st.feel?'<p class="tip" style="margin:10px 0 0">Saved. Thanks.</p>':''}</div>`}
+function fin(){const w=weekStats();return `<div class="center" style="margin-top:20px"><div class="big-ok">${I.ok}</div><h1>Workout done</h1><p class="mut" style="margin-top:8px">Well done. Drink some water. That's ${w.done} of ${w.plan} this week.</p></div>${feelBox()}<div class="bar"><button class="go" data-a="home">Back to today</button><button class="ghost" data-a="prog">See your progress</button></div>`}
 function walk(){return `${topbar(`Walk ${st.bout} of ${WALK.n}`,'Easy pace, you can still talk',(st.bout-1)/WALK.n)}<div class="card center">${ring('walking')}<div class="mini" id="fig"></div></div><div class="bar"><button class="go" data-a="wstop">Stop this walk</button></div>`}
-function wrest(){const last=st.bout>=WALK.n;if(last)return `<div class="center" style="margin-top:20px"><div class="big-ok">${I.ok}</div><h1>Walks done</h1><p class="mut" style="margin-top:8px">Well done. That's today's walking finished.</p></div><div class="bar"><button class="go" data-a="home">Back to today</button></div>`;
+function wrest(){const last=st.bout>=WALK.n;if(last)return `<div class="center" style="margin-top:20px"><div class="big-ok">${I.ok}</div><h1>Walks done</h1><p class="mut" style="margin-top:8px">Well done. That's today's walking finished.</p></div>${feelBox()}<div class="bar"><button class="go" data-a="home">Back to today</button><button class="ghost" data-a="prog">See your progress</button></div>`;
  return `${topbar('Rest','',st.bout/WALK.n)}<div class="card center"><h2 style="margin:12px 0 8px">Take your time</h2><p class="mut">Sit or stand until your breathing feels normal again. There's no timer.</p></div><div class="bar"><button class="go" data-a="wnext">Start walk ${st.bout+1}</button></div>`}
 function breath(){return `${topbar('Breathing comes first','',undefined)}<div class="card"><ul><li>If you get breathless easily, get a doctor's OK before you start.</li><li>Stop and rest if wheezing, chest tightness or breathlessness doesn't settle. If rest doesn't ease it, get medical help straight away.</li><li>On smoggy or very humid days, exercise indoors.</li><li>Go at a pace where you can still talk.</li></ul></div><div class="bar"><button class="go" data-a="home">Got it</button></div>`}
 function food(){
@@ -439,6 +514,7 @@ function det(ic,t,s,body){return `<details class="row"><summary><span class="ic"
 function more(){
  return `${topbar('More','',undefined)}
 ${det(I.cal,'Your week','Pick busy days, open any day',`<p class="tip">Tap your busy days. They become rest days and the plan moves around them. Saved only on this phone.</p><div class="busy">${DN.map((n,i)=>`<button data-a="busy" data-d="${i}" aria-pressed="${BUSY.includes(i)}">${n.slice(0,3)}</button>`).join('')}</div>${DAYS.map(([n,t],i)=>`<div class="dayl"><span><b>${n}</b> <span class="mut">${t==='str'?'3 easy moves':t==='walk'?'Short walks':'Rest'}</span></span>${t==='off'?'':`<button data-a="pick" data-d="${i}">Open</button>`}</div>`).join('')}`)}
+${row(I.chart,'Progress','Calendar, streaks, weight, backup','prog')}
 ${row(I.leaf,'Food','Plate guide, your targets, a sample day','foodm')}
 ${det(I.up,'Later weeks','Push-up levels and 4 new moves',`<ul><li><b>Week 3:</b> do 3 sets of each move.</li><li><b>From week 3:</b> add one new move a week: glute bridge, knee plank, dumbbell Romanian deadlift, then split squat.</li><li><b>Push-ups:</b> wall, then bed, knees, full. Go up a level when you can do 2 sets of 12 with good form.</li><li><b>Walks:</b> add 1 minute to each walk per week if it felt comfortable, up to 8 minutes.</li><li><b>When a move feels easy:</b> go slower, then do more reps.</li></ul><button class="go" data-a="later" style="margin-top:8px">See the week 3+ moves</button>`)}
 ${det(I.chart,'Checking progress','Weigh, average, rescan',`<ul><li>Weigh every morning, after the toilet and before food.</li><li>Look at the weekly average, not single days. About 0.5 kg a week down is the aim, maybe less at first.</li><li>Take a full scale reading once a month.</li></ul>`)}
@@ -446,10 +522,57 @@ ${det(I.book,'Words you\'ll see','Rep, set, rest, warm-up',`<ul><li><b>Rep:</b> 
 ${row(I.wind,'Breathing comes first','Safety tips','breath',1)}
 <div class="bar"><button class="ghost" data-a="home">Back to today</button></div>`;
 }
-const V={home,warm,ex,rest,fin,walk,wrest,breath,more,pv,food};
+
+function entTxt(e){
+ if(e.t==='old')return '<div class="ent"><b>Workout done</b></div>';
+ const f=e.feel?` · felt ${(FEELS.find(x=>x[0]===e.feel)||['',''])[1].toLowerCase()}`:'';
+ if(e.t==='walk')return `<div class="ent"><b>Walks</b> <span class="mut">${e.at||''}</span><div>${e.bouts} of ${e.of} walks · ${Math.round(e.min||0)} min${f}</div></div>`;
+ return `<div class="ent"><b>Exercises${e.part?' (part)':''}</b> <span class="mut">${e.at||''}</span><div>${(e.moves||[]).map(m=>`${esc(m.n)}: ${m.sets} ${m.sets===1?'set':'sets'}`).join(', ')}</div><div class="mut" style="font-size:14px">${e.min?e.min+' min':''}${e.push?` · push-up level: ${esc(e.push)}`:''}${f}</div></div>`;
+}
+const SN={done:'Done',miss:'Missed',rest:'Rest day',busy:'Busy day (optional)',plan:'Planned',due:'Planned for today',pre:'Before you started'};
+function wavg(k){let s=0,n=0;for(let i=0;i<7;i++){const v=LOG.weight[addD(k,-i)];if(v){s+=v;n++}}return n?s/n:null}
+function wchart(){
+ const ks=Object.keys(LOG.weight).sort();if(!ks.length)return '<p class="tip" style="margin:10px 0 0">Your first entry will start the chart.</p>';
+ const from=ks[0]>addD(TODAYK,-29)?ks[0]:addD(TODAYK,-29),span=Math.max(1,(pd(TODAYK)-pd(from))/864e5);
+ const pts=ks.filter(k=>k>=from),vals=pts.map(k=>LOG.weight[k]),av=pts.map(k=>wavg(k));
+ const lo=Math.min(...vals,...av)-.5,hi=Math.max(...vals,...av)+.5,W=320,H=130,P=8;
+ const X=k=>P+(W-2*P)*((pd(k)-pd(from))/864e5)/span,Y=v=>P+(H-2*P)*(hi-v)/(hi-lo);
+ const line=pts.length>1?`<polyline points="${pts.map((k,i)=>R(X(k))+','+R(Y(av[i]))).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:'';
+ const dots=pts.map((k,i)=>`<circle cx="${R(X(k))}" cy="${R(Y(vals[i]))}" r="3" fill="var(--mut)" opacity=".55"/>`).join('');
+ return `<div class="wchart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight over the last 30 days with a 7-day average line"><line x1="${P}" y1="${H-P}" x2="${W-P}" y2="${H-P}" stroke="var(--line)"/>${dots}${line}<text x="${P}" y="${P+8}" class="wl">${R(hi-.5)} kg</text><text x="${P}" y="${H-P-4}" class="wl">${R(lo+.5)} kg</text></svg></div><div class="legend"><span><i style="background:var(--mut);opacity:.55"></i>Daily weight</span><span><i style="background:var(--acc)"></i>7-day average</span></div>`;
+}
+function prog(){
+ const s=streaks(),w=weekStats();
+ const base=new Date(NOW.getFullYear(),NOW.getMonth()+st.mo,1),y=base.getFullYear(),m=base.getMonth(),nd=new Date(y,m+1,0).getDate(),off=(base.getDay()+6)%7;
+ let cells='',mdone=0,mmiss=0;
+ for(let i=0;i<off;i++)cells+='<span></span>';
+ for(let d=1;d<=nd;d++){const k=ymd(new Date(y,m,d)),ss=status(k);if(ss==='done')mdone++;if(ss==='miss')mmiss++;
+  cells+=`<button class="${ss}${k===TODAYK?' today':''}${k===(st.sel||TODAYK)?' sel':''}" data-a="dsel" data-k="${k}" aria-label="${longDate(k)}: ${SN[ss]}">${d}</button>`}
+ const sel=st.sel||TODAYK,ents=LOG.days[sel]||[];
+ const lw=Object.keys(LOG.weight).sort().pop(),a7=wavg(TODAYK),a7p=wavg(addD(TODAYK,-7));
+ const wsum=lw?`<div class="wsum"><div><b>${LOG.weight[lw]} kg</b><span>${lw===TODAYK?'Today':longDate(lw)}</span></div><div><b>${a7?R(a7):'-'} kg</b><span>7-day average</span></div><div><b>${a7&&a7p?(a7-a7p>0?'+':'')+R(a7-a7p):'-'}</b><span>vs last week</span></div></div>`:'';
+ return `${topbar('Progress','Saved only on this phone',undefined)}
+<div class="stats"><div><b>${w.done}<small> / ${w.plan}</small></b><span>This week</span></div><div><b>${s.cur}</b><span>In a row</span></div><div><b>${w.walk}<small> min</small></b><span>Walking this week</span></div></div>
+<div class="card"><div class="mhead"><button class="ib" data-a="mo" data-d="-1" aria-label="Previous month">${I.prev}</button><div class="center"><h3>${MN[m]} ${y}</h3><span class="mut" style="font-size:14px">${mdone} done${mmiss?` · ${mmiss} missed`:''} · best run ${s.best}</span></div><button class="ib" data-a="mo" data-d="1" aria-label="Next month"${st.mo>=0?' disabled':''}>${I.cv}</button></div>
+<div class="cal">${['M','T','W','T','F','S','S'].map(x=>`<span class="h">${x}</span>`).join('')}${cells}</div>
+<div class="legend"><span><i style="background:var(--acc)"></i>Done</span><span><i style="background:var(--warnbg);box-shadow:inset 0 0 0 1.5px var(--warnink)"></i>Missed</span><span><i style="background:var(--stage);box-shadow:inset 0 0 0 1.5px var(--line)"></i>Rest or busy</span></div>
+<div class="day"><h3>${longDate(sel)}</h3><p class="mut" style="margin:2px 0 4px;font-size:14px">${SN[status(sel)]}</p>${ents.map(entTxt).join('')}</div></div>
+<div class="card"><h3>Morning weight</h3><p class="tip" style="margin:4px 0 8px">Weigh after the toilet, before food. The 7-day average is the number to watch.</p><div class="wrow"><input id="wkg" inputmode="decimal" placeholder="kg" value="${LOG.weight[TODAYK]||''}" aria-label="Today's weight in kg"><button class="go" data-a="wsave" style="width:auto;min-height:48px;font-size:16px;padding:0 20px">Save</button></div>${wsum}${wchart()}</div>
+<div class="card"><h3>Keep your data safe</h3><p class="tip" style="margin:4px 0 8px">Your log lives only in this browser. Save a backup file now and then, so clearing Chrome doesn't lose it.</p>${st.rs?`<div class="note" style="border-radius:14px;padding:12px;margin-bottom:8px"><b>Replace your current data with this backup?</b><p class="tip" style="margin:4px 0 8px">It has ${st.rs.n} logged days. What's on this phone now will be replaced.</p><div class="pair"><button data-a="rsok" class="go" style="font-size:16px;min-height:48px">Replace</button><button data-a="rsno">Cancel</button></div></div>`:''}${st.rsErr?`<p class="tip" style="color:var(--warnink)">${esc(st.rsErr)}</p>`:''}<div class="pair"><button data-a="bk">${I.save}Back up</button><label class="btn" for="rsf">${I.load}Restore</label></div><input type="file" id="rsf" accept="application/json,.json" hidden></div>
+<div class="bar"><button class="ghost" data-a="home">Back to today</button></div>`;
+}
+function backup(){
+ const o={app:'steady',v:1,at:new Date().toISOString(),data:{}};
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^fg-[a-z]+$/.test(k))o.data[k]=localStorage.getItem(k)}}catch(e){}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='steady-backup-'+TODAYK+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Backup saved');
+}
+document.addEventListener('change',e=>{if(e.target.id!=='rsf')return;const f=e.target.files&&e.target.files[0];if(!f)return;st.rs=null;st.rsErr='';
+ if(f.size>2e6){st.rsErr="That file is too big to be a Steady backup.";render();return}
+ const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);const d=o&&o.app==='steady'&&o.data;if(!d||typeof d!=='object')throw 0;const keep={};Object.keys(d).forEach(k=>{if(/^fg-[a-z]+$/.test(k)&&typeof d[k]==='string')keep[k]=d[k]});let n=0;try{n=Object.keys(JSON.parse(keep['fg-log']||'{}').days||{}).length}catch(x){}st.rs={data:keep,n}}catch(x){st.rsErr="That file isn't a Steady backup."}render()};r.readAsText(f)});
+const V={home,warm,ex,rest,fin,walk,wrest,breath,more,pv,food,prog};
 
 function syncPP(){const b=$('#pp');if(b){b.innerHTML=playing?I.pause:I.play;b.setAttribute('aria-label',playing?'Pause':'Play')}}
-function header(){return `<div class="logo">${I.logo}<span>Steady</span></div><button class="ib" data-a="more" aria-label="More">${I.menu}</button>`}
+function header(){return `<div class="logo">${I.logo}<span>Steady</span></div><div class="hb"><button class="ib" data-a="prog" aria-label="Progress">${I.chart}</button><button class="ib" data-a="more" aria-label="More">${I.menu}</button></div>`}
 function render(){
  stopLoop();cur=null;
  $('#hd').innerHTML=st.v==='home'?header():'';
@@ -460,19 +583,29 @@ function render(){
 }
 function toast(msg){try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}if(RM)return;const t=document.createElement('div');t.className='toast';t.innerHTML=`<div>${I.ok}${msg}</div>`;document.body.appendChild(t);setTimeout(()=>t.remove(),950)}
 
+function wlog(){st.wmin+=Math.min(WALK.m,Math.max(0,(Date.now()-st.wb)/60000));const e={t:'walk',bouts:st.bout,of:WALK.n,min:Math.round(st.wmin*10)/10};if(st.lid&&st.lid[2]==='walk')logSet(st.lid,e);else{st.lid=logAdd(e).concat('walk')}}
+function slog(part){const done=part?st.i*SETS+(st.set-1):EX.length*SETS;if(!done)return;const moves=[];EX.forEach((it,j)=>{const n=part?(j<st.i?SETS:j===st.i?st.set-1:0):SETS;if(n)moves.push({n:get(it).n,sets:n})});const e={t:'str',min:Math.max(1,Math.round((Date.now()-st.t0)/60000)),moves,push:LVN.push[st.push||0]};if(part)e.part=1;st.lid=logAdd(e).concat('str')}
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const a=b.dataset.a;
  if(a==='pp'){togglePlay();return}
  if(a==='rp'){replay();return}
  if(a==='plus'){endAt+=30000;tot+=30;return}
- if(a==='home'){stopAll();st.v='home';st.help=0}
+ if(a==='home'){if((st.v==='ex'||st.v==='rest')&&setsDone()>0)slog(1);stopAll();st.v='home';st.help=0;st.feel='';st.rs=null;st.rsErr=''}
+ else if(a==='prog'){stopAll();st.v='prog';st.sel='';st.mo=0}
+ else if(a==='mo'){st.mo=Math.min(0,st.mo+(+b.dataset.d));st.sel=''}
+ else if(a==='dsel'){st.sel=b.dataset.k;render();const d=$('.day');d&&d.scrollIntoView&&d.scrollIntoView({block:'nearest'});return}
+ else if(a==='feel'){st.feel=b.dataset.f;logSet(st.lid,{feel:st.feel})}
+ else if(a==='wsave'){const v=parseFloat(String(($('#wkg')||{}).value||'').replace(',','.'));if(!(v>=25&&v<=300)){toast('Check the number');return}LOG.weight[TODAYK]=Math.round(v*10)/10;saveLog();toast('Saved')}
+ else if(a==='bk'){backup();return}
+ else if(a==='rsno'){st.rs=null}
+ else if(a==='rsok'){const d=st.rs&&st.rs.data;if(d){try{Object.keys(d).forEach(k=>localStorage.setItem(k,d[k]))}catch(x){}location.reload();return}}
  else if(a==='today'){st.day=TODAY;st.v='home'}
  else if(a==='pick'){st.day=+b.dataset.d;st.v='home'}
  else if(a==='more'||a==='breath'){st.v=a}
  else if(a==='food'){st.back='home';st.v='food'}
  else if(a==='foodm'){st.back='more';st.v='food'}
- else if(a==='warm'){st.list='';st.v='warm';st.i=0;st.set=1;startT(WARM,()=>{})}
+ else if(a==='warm'){st.list='';st.v='warm';st.i=0;st.set=1;st.t0=Date.now();st.lid=null;st.feel='';startT(WARM,()=>{})}
  else if(a==='ex0'){clearInterval(tick);st.v='ex';st.i=0;st.set=1}
  else if(a==='pv'){st.v='pv';st.list='';st.i=0;st.help=0}
  else if(a==='later'){st.v='pv';st.list='later';st.i=0;st.help=0}
@@ -480,11 +613,11 @@ document.addEventListener('click',e=>{
  else if(a==='lv'){st[b.dataset.k]=+b.dataset.j;try{localStorage.setItem('fg-lv',JSON.stringify({push:st.push,plank:st.plank}))}catch(e){}}
  else if(a==='pvn'){st.help=0;if(st.i<lst().length-1)st.i++;else st.v=st.list==='later'?'more':'home'}
  else if(a==='help'){st.help=st.help?0:1}
- else if(a==='done'){st.help=0;if(st.set<SETS)st.set++;else if(st.i<EX.length-1){st.i++;st.set=1}else{st.v='fin';stopAll();markDone();toast('Last set done');render();window.scrollTo(0,0);return}toast('Set done');st.v='rest';startT(REST,()=>{if(st.v==='rest'){st.v='ex';render()}})}
+ else if(a==='done'){st.help=0;if(st.set<SETS)st.set++;else if(st.i<EX.length-1){st.i++;st.set=1}else{st.v='fin';stopAll();slog(0);toast('Last set done');render();window.scrollTo(0,0);return}toast('Set done');st.v='rest';startT(REST,()=>{if(st.v==='rest'){st.v='ex';render()}})}
  else if(a==='ready'){clearInterval(tick);st.v='ex'}
- else if(a==='walk'){st.bout=1;st.v='walk';startT(WALK.m*60,()=>{if(st.v==='walk'){st.v='wrest';if(st.bout>=WALK.n)markDone();render()}})}
- else if(a==='wstop'){clearInterval(tick);st.v='wrest';if(st.bout>=WALK.n)markDone()}
- else if(a==='wnext'){st.bout++;st.v='walk';startT(WALK.m*60,()=>{if(st.v==='walk'){st.v='wrest';if(st.bout>=WALK.n)markDone();render()}})}
+ else if(a==='walk'){st.bout=1;st.v='walk';st.lid=null;st.feel='';st.wmin=0;st.wb=Date.now();startT(WALK.m*60,()=>{if(st.v==='walk'){st.v='wrest';wlog();render()}})}
+ else if(a==='wstop'){clearInterval(tick);st.v='wrest';wlog()}
+ else if(a==='wnext'){st.bout++;st.v='walk';st.wb=Date.now();startT(WALK.m*60,()=>{if(st.v==='walk'){st.v='wrest';wlog();render()}})}
  else return;
  render();window.scrollTo(0,0);
 });
