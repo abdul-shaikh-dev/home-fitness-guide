@@ -4,8 +4,8 @@
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#0f4c45",
- "theme_color": "#0f4c45",
+ "background_color": "#f3f5f4",
+ "theme_color": "#0e8a77",
  "icons": [
   {
    "src": "icon-192.png",
@@ -19,5 +19,6 @@
    "type": "image/png",
    "purpose": "any maskable"
   }
- ]
+ ],
+ "description": "A simple beginner home workout guide that works offline."
 }
