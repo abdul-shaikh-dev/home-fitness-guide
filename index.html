@@ -565,7 +565,9 @@ function prog(){
 function backup(){
  const o={app:'steady',v:1,at:new Date().toISOString(),data:{}};
  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^fg-[a-z]+$/.test(k))o.data[k]=localStorage.getItem(k)}}catch(e){}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='steady-backup-'+TODAYK+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Backup saved');
+ const txt=JSON.stringify(o),fn='steady-backup-'+TODAYK+'.json',cl=window.claude;
+ if(cl&&typeof cl.use==='function'){cl.use('downloads').then(d=>{if(!d){st.rsErr="Backup can't be saved here. Open the app in Chrome to save one.";render();return}return d.save({filename:fn,data:txt}).then(()=>toast('Backup saved'),e=>{if(!e||e.code!=='declined'){st.rsErr="The backup wasn't saved. Try again in a moment.";render()}})}).catch(()=>{});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Backup saved');
 }
 document.addEventListener('change',e=>{if(e.target.id!=='rsf')return;const f=e.target.files&&e.target.files[0];if(!f)return;st.rs=null;st.rsErr='';
  if(f.size>2e6){st.rsErr="That file is too big to be a Steady backup.";render();return}
