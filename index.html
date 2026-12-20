@@ -44,6 +44,8 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var
 .wd.str i{color:var(--acc)}
 .wd.today i{box-shadow:0 0 0 2px var(--acc)}
 .wd.today small{color:var(--acc)}
+.wd.sel i{background:var(--acc-soft);color:var(--acc)}
+.wd.sel small{color:var(--ink)}
 .wd.done i{background:var(--acc);color:var(--acc-ink)}
 .prev{background:var(--stage);border-radius:16px;margin:-4px -4px 12px;overflow:hidden}
 .prev svg{display:block;width:100%;height:190px}
@@ -393,7 +395,7 @@ const row=(ic,t,s,a,warn)=>`<button class="row${warn?' warn':''}" data-a="${a}">
 /* views */
 function home(){
  const [name,t]=DAYS[st.day],isT=st.day===TODAY;
- const week=`<div class="card"><div class="week">${DAYS.map(([n,tt],i)=>`<button class="wd ${tt}${i===TODAY?' today':''}${DONE.includes(dateOf(i))?' done':''}" data-a="pick" data-d="${i}" aria-label="${n}: ${tt==='str'?'exercises':tt==='walk'?'short walks':'rest'}${DONE.includes(dateOf(i))?', done':''}"><small>${n[0]}</small><i>${DONE.includes(dateOf(i))?I.ok:TI[tt]}</i></button>`).join('')}</div></div>`;
+ const week=`<div class="card"><div class="week">${DAYS.map(([n,tt],i)=>`<button class="wd ${tt}${i===TODAY?' today':''}${i===st.day&&i!==TODAY?' sel':''}${DONE.includes(dateOf(i))?' done':''}" data-a="pick" data-d="${i}" aria-label="${n}: ${tt==='str'?'exercises':tt==='walk'?'short walks':'rest'}${DONE.includes(dateOf(i))?', done':''}"><small>${n[0]}</small><i>${DONE.includes(dateOf(i))?I.ok:TI[tt]}</i></button>`).join('')}</div></div>`;
  let hero;
  if(t==='str')hero=`<div class="card"><div class="prev">${sceneAt(get(EX[0]),1.2).svg}</div><div class="kick">${isT?'Today':name}</div><h1>3 easy moves</h1><div class="chips"><span class="chip">${I.clock}About 15 min</span><span class="chip">${I.db}Chair, wall, dumbbell</span></div></div>`;
  else if(t==='walk')hero=`<div class="card"><div class="prev">${sceneAt(WALKER,.3).svg}</div><div class="kick">${isT?'Today':name}</div><h1>Short walks</h1><div class="chips"><span class="chip">${I.clock}${WALK.n} × ${WALK.m} min</span><span class="chip">${I.walk}Rest in between</span></div></div>`;
