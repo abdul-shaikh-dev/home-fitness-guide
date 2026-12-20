@@ -1,6 +1,6 @@
 {
- "name": "Home fat loss guide",
- "short_name": "Workout",
+ "name": "Steady",
+ "short_name": "Steady",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

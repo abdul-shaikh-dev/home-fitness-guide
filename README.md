@@ -1,4 +1,4 @@
-# Home fat loss guide
+# Steady
 
 A simple beginner home workout guide: today's plan, three easy moves with animated drawings, short walks with a timer, and a food rule of thumb. Works offline once opened, and can be added to an Android home screen from Chrome.
 
